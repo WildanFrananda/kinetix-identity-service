@@ -42,6 +42,7 @@ import SellerOnboardingController from "./adapters/controllers/seller_onboarding
 import CourierOnboardingController from "./adapters/controllers/courier_onboarding.controller"
 import GeoGrpcController from "./adapters/controllers/geo_grpc.controller"
 import GeocodingUsecaseService from "./application/services/geocoding_usecase.service"
+import GrpcInsightAddressParserAdapter from "./infrastructure/insight/grpc_insight_address_parser.adapter"
 import NominatimGeocodingAdapter from "./infrastructure/geocoding/nominatim_geocoding.adapter"
 import TypeormGeocodedAddressRepositoryAdapter from "./infrastructure/persistence/adapters/typeorm_geocoded_address_repository.adapter"
 import IdentityGrpcController from "./adapters/controllers/identity_grpc.controller"
@@ -193,6 +194,10 @@ const DATABASE_CONNECT_TIMEOUT_MS = 5000
     {
       provide: "GeocodedAddressRepositoryPort",
       useClass: TypeormGeocodedAddressRepositoryAdapter
+    },
+    {
+      provide: "AddressParserShadowPort",
+      useClass: GrpcInsightAddressParserAdapter
     }
   ]
 })

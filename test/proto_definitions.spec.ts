@@ -90,4 +90,12 @@ describe("the contracts this service serves", () => {
       "updated_at"
     ])
   })
+
+  it("loads insight.v1 InsightService ParseAddress for shadow address parsing", () => {
+    const definition = loadSync(contractProto("insight/v1/insight.proto"), LOADER)
+    const insight = definition["insight.v1.InsightService"] as Record<string, unknown>
+
+    expect(insight).toBeDefined()
+    expect(insight["ParseAddress"]).toBeDefined()
+  })
 })

@@ -3,6 +3,7 @@ import { SERVICE_NAME, SERVICE_VERSION } from "./build_identity"
 import { ADMIN_ACTION_OUTCOMES, ADMIN_ACTIONS } from "./admin_actions"
 import type { AdminAction, AdminActionOutcome } from "../../types/admin_audit.type"
 import type { ClientRefusalReason, ClientRefusalSeries } from "../../types/client.type"
+import type { InsightAddressShadowOutcome } from "../../types/insight_address_shadow.type"
 import type { GrpcServerCallObservation, HttpRequestObservation } from "../../types/metrics.type"
 import type { SignInRole, SignInStage } from "../../types/sign_in_attempt.type"
 
@@ -62,9 +63,22 @@ const clientProofRefusalsTotal = new Counter({
   registers: [metricsRegistry]
 })
 
+const addressShadowParsesTotal = new Counter({
+  name: "kinetix_identity_address_shadow_parses_total",
+  help: "Shadow calls to kinetix-insight-service address parser during geocoding, by outcome.",
+  labelNames: ["outcome"] as const,
+  registers: [metricsRegistry]
+})
+
 const SIGN_IN_STAGES: readonly SignInStage[] = ["password", "two_factor", "passkey"]
 
 const SIGN_IN_ROLES: readonly SignInRole[] = ["admin", "other"]
+
+const ADDRESS_SHADOW_OUTCOMES: readonly InsightAddressShadowOutcome[] = [
+  "scored",
+  "unscored",
+  "error"
+]
 
 buildInfo.set({ service: SERVICE_NAME, version: SERVICE_VERSION }, 1)
 
@@ -78,6 +92,10 @@ for (const action of ADMIN_ACTIONS) {
   for (const outcome of ADMIN_ACTION_OUTCOMES) {
     adminActionsTotal.inc({ action, outcome }, 0)
   }
+}
+
+for (const outcome of ADDRESS_SHADOW_OUTCOMES) {
+  addressShadowParsesTotal.inc({ outcome }, 0)
 }
 
 function recordHttpRequest(observation: HttpRequestObservation): void {
@@ -118,10 +136,15 @@ function recordClientRefusal(client: string, reason: ClientRefusalReason): void 
   clientProofRefusalsTotal.inc({ client, reason })
 }
 
+function recordAddressShadowParse(outcome: InsightAddressShadowOutcome): void {
+  addressShadowParsesTotal.inc({ outcome })
+}
+
 export {
   declareClientRefusals,
   declareGrpcMethod,
   metricsRegistry,
+  recordAddressShadowParse,
   recordAdminAction,
   recordClientRefusal,
   recordGrpcServerCall,
