@@ -23,7 +23,7 @@
         "class-validator": "^0.15.1",
         "fastify": "^5.12.7",
         "jsonwebtoken": "^9.0.2",
-        "kinetix-contracts": "1.8.1",
+        "kinetix-contracts": "1.9.0",
         "passport": "^0.7.0",
         "passport-jwt": "^4.0.1",
         "pg": "^8.23.1",
@@ -1006,7 +1006,7 @@
 
     "keyv": ["keyv@5.6.0", "", { "dependencies": { "@keyv/serialize": "^1.1.1" } }, "sha512-CYDD3SOtsHtyXeEORYRx2qBtpDJFjRTGXUtmNEMGyzYOKj1TE3tycdlho7kA1Ufx9OYWZzg52QFBGALTirzDSw=="],
 
-    "kinetix-contracts": ["kinetix-contracts@1.8.1", "", { "dependencies": { "@bufbuild/protobuf": "^2.2.3" } }, "sha512-9RReUHEgA557281AzJ1zmkVbunp/tKdiWC521ZpuCzMTeeJZZDv6Ll5Q+czWz+UvBx/LILD+Wdg8mQS3I0rnkQ=="],
+    "kinetix-contracts": ["kinetix-contracts@1.9.0", "", { "dependencies": { "@bufbuild/protobuf": "^2.2.3" } }, "sha512-ls5gCj2aMDgZRsVdsgN5dfIiYnNYVc1/U+4q+0mTDvFpfz7GAJFAEz1aBByFl8gmUncexTu/rw5jVF8Xlrld7A=="],
 
     "leven": ["leven@3.1.0", "", {}, "sha512-qsda+H8jTaUaN/x5vzW2rzc+8Rw4TAQ/4KjB46IwK5VH+IlVeeeje/EoZRpiXvIqjFgK84QffqPztGI3VBLG1A=="],
 
