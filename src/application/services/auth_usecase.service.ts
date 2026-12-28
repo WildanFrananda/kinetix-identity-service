@@ -28,7 +28,7 @@ import SignInAttemptsService from "./sign_in_attempts.service"
 import ClientGateService from "./client_gate.service"
 import { requiresTwoFactor } from "../../domain/two_factor_required"
 import { acceptedStep, generateSecret, otpauthUrl } from "../../infrastructure/crypto/totp"
-import type { Credentials } from "../../types/auth.type"
+import type { Credentials, CurrentUserView } from "../../types/auth.type"
 import type { CallContext } from "../../types/call_context.type"
 import type { OpenChallenge } from "../../types/open_challenge.type"
 import type { RelyingParty } from "../../types/relying_party.type"
@@ -95,7 +95,7 @@ class AuthUsecaseService {
       throw new UnauthorizedException("Invalid email or password credentials")
     }
 
-    await this.checkPassword(user, credentials.password, attempt, context)
+    await this.checkPassword(user, credentials.password, attempt, context, false)
 
     return user
   }
@@ -168,9 +168,25 @@ class AuthUsecaseService {
 
   async confirmPassword(user: UserEntity, password: string, context: CallContext): Promise<AdmittedAttempt> {
     const attempt: AdmittedAttempt = await this.signInAttempts.admit(user.email)
-    await this.checkPassword(user, password, attempt, context)
+    await this.checkPassword(user, password, attempt, context, true)
 
     return attempt
+  }
+
+  async currentUser(claims: AccessClaims): Promise<CurrentUserView> {
+    const user: UserEntity | null = await this.userRepository.findById(claims.uid)
+    if (!user) {
+      throw new UnauthorizedException("The account behind this token no longer exists")
+    }
+
+    return {
+      principalId: claims.sub,
+      userId: claims.uid,
+      email: claims.email,
+      role: claims.role,
+      expiresAt: new Date(claims.exp * 1000).toISOString(),
+      isTwoFactorEnabled: user.isTwoFactorEnabled
+    }
   }
 
   async register(dto: RegisterUserInputDto, context: CallContext): Promise<AuthTokenOutputDto> {
@@ -273,7 +289,7 @@ class AuthUsecaseService {
     const password: string | null = this.passwordToConfirm(claims, dto.password)
     if (password !== null) {
       const attempt = await this.signInAttempts.admit(user.email)
-      await this.checkPassword(user, password, attempt, context)
+      await this.checkPassword(user, password, attempt, context, true)
     }
 
     if (user.isTwoFactorEnabled) {
@@ -300,7 +316,7 @@ class AuthUsecaseService {
     const attempt = await this.signInAttempts.admit(user.email)
 
     if (password !== null) {
-      await this.checkPassword(user, password, attempt, context)
+      await this.checkPassword(user, password, attempt, context, true)
     }
 
     if (!user.twoFactorSecret) {
@@ -331,7 +347,7 @@ class AuthUsecaseService {
     const user: UserEntity = await this.ownAccount(claims, userId)
 
     const attempt = await this.signInAttempts.admit(user.email)
-    await this.checkPassword(user, dto.password, attempt, context)
+    await this.checkPassword(user, dto.password, attempt, context, true)
 
     if (!user.isTwoFactorEnabled || !user.twoFactorSecret) {
       throw new ConflictException("Two-factor authentication is not enabled for this account")
@@ -432,7 +448,8 @@ class AuthUsecaseService {
     user: UserEntity,
     password: string,
     attempt: AdmittedAttempt,
-    context: CallContext
+    context: CallContext,
+    authenticated: boolean
   ): Promise<void> {
     const isPasswordValid: boolean = await bcrypt.compare(password, user.passwordHash)
     if (!isPasswordValid) {
@@ -440,6 +457,13 @@ class AuthUsecaseService {
         { stage: "password", reason: "wrong_password", email: user.email, user, attempt },
         context
       )
+
+      if (authenticated) {
+        throw new UnauthorizedException({
+          error: "WRONG_PASSWORD",
+          message: "Invalid email or password credentials"
+        })
+      }
 
       throw new UnauthorizedException("Invalid email or password credentials")
     }

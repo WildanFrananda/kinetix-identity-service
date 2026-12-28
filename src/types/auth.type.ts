@@ -4,6 +4,7 @@ type CurrentUserView = {
   email: string
   role: string
   expiresAt: string
+  isTwoFactorEnabled: boolean
 }
 
 type AuthenticatedAccount = {

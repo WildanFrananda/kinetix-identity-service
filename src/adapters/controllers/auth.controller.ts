@@ -83,14 +83,8 @@ class AuthController {
 
   @Get("me")
   @HttpCode(HttpStatus.OK)
-  me(@CurrentUser() claims: AccessClaims): CurrentUserView {
-    return {
-      principalId: claims.sub,
-      userId: claims.uid,
-      email: claims.email,
-      role: claims.role,
-      expiresAt: new Date(claims.exp * 1000).toISOString()
-    }
+  async me(@CurrentUser() claims: AccessClaims): Promise<CurrentUserView> {
+    return await this.authUsecase.currentUser(claims)
   }
 
   @Post("2fa/setup/:id")

@@ -24,7 +24,17 @@ describe("identity's HTTP routes", () => {
   let profiles: Record<string, jest.Mock>
 
   beforeEach(async () => {
-    auth = { logout: jest.fn().mockResolvedValue(undefined) }
+    auth = {
+      logout: jest.fn().mockResolvedValue(undefined),
+      currentUser: jest.fn().mockResolvedValue({
+        principalId: "88888888-8888-4888-8888-888888888888",
+        userId: 8,
+        email: "customer8@kinetix.test",
+        role: "customer",
+        expiresAt: "2026-12-28T00:00:00.000Z",
+        isTwoFactorEnabled: true
+      })
+    }
     couriers = {
       approveCourier: jest.fn().mockResolvedValue({ principalId: COURIER_PRINCIPAL }),
       rejectCourier: jest.fn().mockResolvedValue({ principalId: COURIER_PRINCIPAL, status: "rejected" }),
@@ -361,5 +371,19 @@ describe("identity's HTTP routes", () => {
         expect(auth.logout).not.toHaveBeenCalled()
       }
     )
+  })
+
+  describe("current user", () => {
+    it("delegates GET /api/v1/auth/me to AuthUsecaseService.currentUser", async () => {
+      const response = await send(app, {
+        method: "GET",
+        url: "/api/v1/auth/me",
+        headers: { [CALLER_HEADER]: "customer8" }
+      })
+
+      expect(response.statusCode).toBe(200)
+      expect(response.json().isTwoFactorEnabled).toBe(true)
+      expect(auth.currentUser).toHaveBeenCalledWith(expect.objectContaining({ uid: 8 }))
+    })
   })
 })

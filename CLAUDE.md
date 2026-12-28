@@ -270,8 +270,10 @@ and ends the family.
 `2fa/setup` and `2fa/enable` with an access token, and `2fa/disable` (access only), need the account's current password
 in the body (the coordinator's decision, 2026-10-23): a stolen access token alone could otherwise set up a factor the
 owner does not hold, and lock them out. A missing password is 400 `PASSWORD_REQUIRED` before anything is counted; a
-wrong one is refused exactly as sign-in refuses it (401, same body), logged and counted as a `password` failure on the
-account's counter, so `SIGN_IN_DELAYED` applies. One request admits one attempt, password and code together; the
+wrong one is refused 401 `WRONG_PASSWORD` with the same message (`Invalid email or password credentials`), logged and
+counted as a `password` failure on the account's counter, so `SIGN_IN_DELAYED` applies while signed-in clients can tell
+a wrong password apart from an expired bearer token. Sign-in (`POST /api/v1/auth/login`) still returns an
+undifferentiated 401 for unknown email and wrong password. One request admits one attempt, password and code together; the
 password is checked first, so a wrong password never tests the code. With an admin's `mfa_enrolment` token setup and
 enable do not ask again: the password was given at most ten minutes earlier to obtain it. `2fa/setup` is limited to five a
 minute per address like the others.
