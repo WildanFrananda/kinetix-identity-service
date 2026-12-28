@@ -113,7 +113,19 @@ describeWithDatabase("identity's HTTP routes when the database cannot be reached
       imports: [ThrottlerModule.forRoot([DEFAULT_THROTTLE])],
       controllers: [AuthController],
       providers: [
-        { provide: AuthUsecaseService, useValue: {} },
+        {
+          provide: AuthUsecaseService,
+          useValue: {
+            currentUser: async (claims: { sub: string; uid: number; email: string; role: string; exp: number }) => ({
+              principalId: claims.sub,
+              userId: claims.uid,
+              email: claims.email,
+              role: claims.role,
+              expiresAt: new Date(claims.exp * 1000).toISOString(),
+              isTwoFactorEnabled: false
+            })
+          }
+        },
         { provide: ClientGateService, useValue: labClientGate() },
         { provide: APP_GUARD, useValue: new JwtAuthGuard(tokens, new Reflector()) }
       ]

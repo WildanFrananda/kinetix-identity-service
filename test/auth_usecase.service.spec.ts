@@ -440,4 +440,28 @@ describe("AuthUsecaseService Unit Tests", () => {
       )
     })
   })
+
+  describe("currentUser", () => {
+    it("returns claims enriched with live isTwoFactorEnabled state", async () => {
+      user.isTwoFactorEnabled = true
+      mockUserRepository.findById.mockResolvedValue(user)
+
+      const view = await service.currentUser(CALLER)
+
+      expect(view).toEqual({
+        principalId: CALLER.sub,
+        userId: CALLER.uid,
+        email: CALLER.email,
+        role: CALLER.role,
+        expiresAt: new Date(CALLER.exp * 1000).toISOString(),
+        isTwoFactorEnabled: true
+      })
+    })
+
+    it("refuses when the account behind the token no longer exists", async () => {
+      mockUserRepository.findById.mockResolvedValue(null)
+
+      await expect(service.currentUser(CALLER)).rejects.toBeInstanceOf(UnauthorizedException)
+    })
+  })
 })

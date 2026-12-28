@@ -68,12 +68,6 @@ describe("changing the second factor from a signed-in session needs the current 
     })
   }
 
-  function comparable(response: LightMyRequestResponse): Record<string, unknown> {
-    const { traceId, ...body } = response.json()
-    expect(typeof traceId).toBe("string")
-    return { status: response.statusCode, body }
-  }
-
   beforeEach(async () => {
     harness = await identityApp()
     const hash = await bcrypt.hash(PASSWORD, 4)
@@ -97,7 +91,7 @@ describe("changing the second factor from a signed-in session needs the current 
       expect(plain.twoFactorSecret).toBeNull()
     })
 
-    it("refuses a wrong password exactly as sign-in does, and writes no secret", async () => {
+    it("refuses a wrong password with 401 WRONG_PASSWORD and writes no secret", async () => {
       const atSignIn = await send({
         method: "POST",
         url: "/api/v1/auth/login",
@@ -107,8 +101,12 @@ describe("changing the second factor from a signed-in session needs the current 
 
       const atSetup = await call("setup", plain, { password: "wrong-password" })
 
-      expect(comparable(atSetup)).toEqual(comparable(atSignIn))
+      expect(atSignIn.statusCode).toBe(401)
+      expect(atSignIn.json().error).not.toBe("WRONG_PASSWORD")
       expect(atSetup.statusCode).toBe(401)
+      expect(atSetup.json().error).toBe("WRONG_PASSWORD")
+      expect(atSetup.json().message).toBe("Invalid email or password credentials")
+      expect(typeof atSetup.json().traceId).toBe("string")
       expect(plain.twoFactorSecret).toBeNull()
     })
 
@@ -156,6 +154,7 @@ describe("changing the second factor from a signed-in session needs the current 
       const response = await call("enable", plain, { code: currentCode(), password: "wrong-password" })
 
       expect(response.statusCode).toBe(401)
+      expect(response.json().error).toBe("WRONG_PASSWORD")
       expect(response.json().message).toBe("Invalid email or password credentials")
       expect(plain.isTwoFactorEnabled).toBe(false)
       expect((await call("enable", plain, { code: currentCode(), password: PASSWORD })).statusCode).toBe(200)
@@ -187,6 +186,7 @@ describe("changing the second factor from a signed-in session needs the current 
       const response = await call("disable", guarded, { code: currentCode(), password: "wrong-password" })
 
       expect(response.statusCode).toBe(401)
+      expect(response.json().error).toBe("WRONG_PASSWORD")
       expect(response.json().message).toBe("Invalid email or password credentials")
       expect(guarded.isTwoFactorEnabled).toBe(true)
       expect(guarded.twoFactorSecret).toBe(SECRET)
@@ -230,6 +230,29 @@ describe("changing the second factor from a signed-in session needs the current 
       expect(setup.statusCode).toBe(200)
       expect(enable.statusCode).toBe(200)
       expect(admin.isTwoFactorEnabled).toBe(true)
+    })
+  })
+
+  describe("GET /api/v1/auth/me", () => {
+    it("reports live isTwoFactorEnabled status for the signed-in account", async () => {
+      const plainSession = await sessionOf(plain)
+      const guardedSession = await sessionOf(guarded)
+
+      const plainMe = await send({
+        method: "GET",
+        url: "/api/v1/auth/me",
+        headers: { authorization: `Bearer ${plainSession.accessToken}` }
+      })
+      const guardedMe = await send({
+        method: "GET",
+        url: "/api/v1/auth/me",
+        headers: { authorization: `Bearer ${guardedSession.accessToken}` }
+      })
+
+      expect(plainMe.statusCode).toBe(200)
+      expect(plainMe.json().isTwoFactorEnabled).toBe(false)
+      expect(guardedMe.statusCode).toBe(200)
+      expect(guardedMe.json().isTwoFactorEnabled).toBe(true)
     })
   })
 })
